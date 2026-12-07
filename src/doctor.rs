@@ -226,23 +226,40 @@ fn check_downloads(r: &mut Report, repos: Option<&Repos>) {
                         .count()
                 })
             };
-            let wallpapers = if repo::is_lazy(&repos.wallpapers) {
-                format!(
-                    "wallpapers download as you use them ({} themes so far)",
-                    count(&repos.wallpapers)
-                )
+            let lazy = repo::is_lazy(&repos.wallpapers);
+            let folders = count(&repos.wallpapers);
+            let themes = count(&repos.themes.join("themes"));
+            let dir = data_dir();
+            if lazy {
+                r.line(
+                    Level::Ok,
+                    "Downloads",
+                    format!(
+                        "{themes} themes, wallpapers download as you use them \
+                         ({folders} themes so far), in {}",
+                        dir.display()
+                    ),
+                );
+            } else if folders == 0 {
+                // A full download with no theme folders has nothing to show.
+                r.line(
+                    Level::Fail,
+                    "Downloads",
+                    format!(
+                        "{themes} themes but no wallpapers, in {}; run `oms update`",
+                        dir.display()
+                    ),
+                );
             } else {
-                format!("{} wallpaper folders", count(&repos.wallpapers))
-            };
-            r.line(
-                Level::Ok,
-                "Downloads",
-                format!(
-                    "{} themes, {wallpapers}, in {}",
-                    count(&repos.themes.join("themes")),
-                    data_dir().display()
-                ),
-            );
+                r.line(
+                    Level::Ok,
+                    "Downloads",
+                    format!(
+                        "{themes} themes, {folders} wallpaper folders, in {}",
+                        dir.display()
+                    ),
+                );
+            }
         }
         None => r.line(Level::Fail, "Downloads", "missing; run `oms update`"),
     }
